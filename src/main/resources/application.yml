@@ -1,0 +1,57 @@
+spring:
+  application:
+    name: repairdesk
+  profiles:
+    default: demo
+  datasource:
+    url: jdbc:h2:file:./data/repairdesk;MODE=PostgreSQL;DB_CLOSE_ON_EXIT=FALSE
+    username: sa
+    password: ""
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+server:
+  address: ${SERVER_ADDRESS:127.0.0.1}
+  port: ${PORT:8090}
+  servlet:
+    session:
+      timeout: 30m
+      cookie:
+        http-only: true
+        same-site: lax
+  error:
+    include-message: never
+    include-stacktrace: never
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+repairdesk:
+  demo: false
+  owner-email: ${REPAIRDESK_OWNER_EMAIL:}
+  owner-password: ${REPAIRDESK_OWNER_PASSWORD:}
+---
+spring:
+  config:
+    activate:
+      on-profile: demo
+repairdesk:
+  demo: true
+---
+spring:
+  config:
+    activate:
+      on-profile: prod
+  datasource:
+    url: ${DATABASE_URL}
+    username: ${DATABASE_USER}
+    password: ${DATABASE_PASSWORD}
+server:
+  servlet:
+    session:
+      cookie:
+        secure: true
