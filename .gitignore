@@ -1,0 +1,14 @@
+/target/
+/data/
+/.tools/
+/.m2/
+/.env
+/.env.*
+!/.env.example
+*.log
+*.pid
+/.idea/
+*.iml
+/.vscode/
+/test-results/
+/playwright-report/
