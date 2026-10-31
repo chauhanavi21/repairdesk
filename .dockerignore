@@ -1,0 +1,8 @@
+.git
+.m2
+.tools
+target
+data
+test-results
+docs
+.env

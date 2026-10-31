@@ -1,0 +1,13 @@
+name: repairdesk
+services:
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:8090:8090"
+    environment:
+      SPRING_PROFILES_ACTIVE: demo
+    volumes:
+      - shop-data:/app/data
+    restart: unless-stopped
+volumes:
+  shop-data:
