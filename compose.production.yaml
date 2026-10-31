@@ -1,0 +1,33 @@
+name: repairdesk-production
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: repairdesk
+      POSTGRES_USER: repairdesk
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?Set DATABASE_PASSWORD in .env}
+    volumes:
+      - workshop-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U repairdesk -d repairdesk"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:8090:8090"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DATABASE_URL: jdbc:postgresql://db:5432/repairdesk
+      DATABASE_USER: repairdesk
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:?Set DATABASE_PASSWORD in .env}
+      REPAIRDESK_OWNER_EMAIL: ${REPAIRDESK_OWNER_EMAIL:?Set REPAIRDESK_OWNER_EMAIL in .env}
+      REPAIRDESK_OWNER_PASSWORD: ${REPAIRDESK_OWNER_PASSWORD:?Set REPAIRDESK_OWNER_PASSWORD in .env}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+volumes:
+  workshop-db:
