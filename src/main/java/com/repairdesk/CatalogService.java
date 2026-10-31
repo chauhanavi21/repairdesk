@@ -22,7 +22,7 @@ class CatalogService {
     Part restock(long id,RestockInput input,String actor) {
         Part p=store.lockPart(id);
         WorkshopService.require((long)p.quantity()+input.quantity()<=10000000,"The stock limit would be exceeded.");
-        store.db.update("update parts set quantity=quantity+? where id=?",input.quantity(),id);
+        store.db().update("update parts set quantity=quantity+? where id=?",input.quantity(),id);
         store.movement(id,null,input.quantity(),0,actor,input.reason().strip());
         store.log(actor,"PART_RESTOCKED","Received "+input.quantity()+" × "+p.name()+": "+input.reason().strip());
         return store.one("select * from parts where id=?",Store.PART,id);

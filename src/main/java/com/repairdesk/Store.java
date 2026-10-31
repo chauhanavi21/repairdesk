@@ -13,6 +13,7 @@ import org.springframework.web.server.ResponseStatusException;
 class Store {
     final JdbcTemplate db;
     Store(JdbcTemplate db) { this.db=db; }
+    JdbcTemplate db() { return db; }
     static Instant time(ResultSet r) throws SQLException { return r.getTimestamp("created_at").toInstant(); }
     static Long nullableId(ResultSet r,String column) throws SQLException { return r.getObject(column,Long.class); }
     static final RowMapper<Account> ACCOUNT=(r,n)->new Account(r.getLong("id"),r.getString("name"),r.getString("email"),r.getString("password_hash"),Role.valueOf(r.getString("role")));

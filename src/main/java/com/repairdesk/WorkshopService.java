@@ -41,7 +41,7 @@ class WorkshopService {
         long unit=p==null?0:p.priceCents(),subtotal=input.laborCents()+unit*input.partQuantity();
         require(subtotal<=100000000,"The estimate exceeds the supported maximum.");
         long tax=(subtotal*input.taxBasisPoints()+5000)/10000,total=subtotal+tax;
-        store.db.update("update work_orders set quote_revision=quote_revision+1,quote_summary=?,labor_cents=?,part_id=?,part_name=?,part_quantity=?,part_unit_cents=?,tax_basis_points=?,tax_cents=?,total_cents=?,approval='NONE',status='AWAITING_APPROVAL' where id=?",
+        store.db().update("update work_orders set quote_revision=quote_revision+1,quote_summary=?,labor_cents=?,part_id=?,part_name=?,part_quantity=?,part_unit_cents=?,tax_basis_points=?,tax_cents=?,total_cents=?,approval='NONE',status='AWAITING_APPROVAL' where id=?",
             input.summary().strip(),input.laborCents(),input.partId(),p==null?"":p.name(),input.partQuantity(),unit,input.taxBasisPoints(),tax,total,id);
         store.log(actor,"ESTIMATE_SENT","Prepared estimate revision "+(job.quoteRevision()+1)+" for WO-"+id);return store.job(id);
     }
@@ -63,10 +63,10 @@ class WorkshopService {
         require(j.status()==Status.AWAITING_APPROVAL,"This estimate is no longer awaiting a decision.");
         if(input.decision().equals("APPROVED") && j.partId()!=null) {
             Part p=store.lockPart(j.partId());require(p.available()>=j.partQuantity(),"The required part is currently unavailable. Please contact the workshop.");
-            store.db.update("update parts set reserved=reserved+? where id=?",j.partQuantity(),p.id());
+            store.db().update("update parts set reserved=reserved+? where id=?",j.partQuantity(),p.id());
             store.movement(p.id(),j.id(),0,j.partQuantity(),"customer-portal","Estimate approved");
         }
-        store.db.update("update work_orders set approval=?,status=? where id=?",input.decision(),input.decision().equals("APPROVED")?"APPROVED":"DIAGNOSING",j.id());
+        store.db().update("update work_orders set approval=?,status=? where id=?",input.decision(),input.decision().equals("APPROVED")?"APPROVED":"DIAGNOSING",j.id());
         store.log("customer-portal","ESTIMATE_"+input.decision(),"Customer "+input.decision().toLowerCase(Locale.ROOT)+" estimate revision "+input.revision()+" for WO-"+j.id());
         return publicView(store.job(j.id()));
     }
@@ -79,7 +79,7 @@ class WorkshopService {
         if(j.partId()!=null && (next==Status.IN_REPAIR || (cancellation && j.status()==Status.APPROVED))) {
             Part p=store.lockPart(j.partId());int consumed=next==Status.IN_REPAIR?j.partQuantity():0;
             require(p.reserved()>=j.partQuantity(),"The part reservation is inconsistent. Contact the workshop owner.");
-            store.db.update("update parts set quantity=quantity-?,reserved=reserved-? where id=?",consumed,j.partQuantity(),p.id());
+            store.db().update("update parts set quantity=quantity-?,reserved=reserved-? where id=?",consumed,j.partQuantity(),p.id());
             store.movement(p.id(),j.id(),-consumed,-j.partQuantity(),actor,consumed>0?"Installed in repair":"Cancelled repair");
         }
         if(next==Status.READY) { billing.issue(j);store.log(actor,"INVOICE_ISSUED","Issued invoice for WO-"+id); }
@@ -87,7 +87,7 @@ class WorkshopService {
             Invoice invoice=store.invoiceForJob(id).orElseThrow(()->new ResponseStatusException(HttpStatus.CONFLICT,"An invoice is required before collection."));
             invoice=store.lockInvoice(invoice.id());require(invoice.paidCents()==invoice.totalCents(),"Settle the invoice before handing over the device.");
         }
-        store.db.update("update work_orders set status=? where id=?",next.name(),id);
+        store.db().update("update work_orders set status=? where id=?",next.name(),id);
         store.log(actor,"JOB_"+next.name(),"WO-"+id+" · "+j.deviceModel()+" marked "+next.name().toLowerCase(Locale.ROOT).replace('_',' '));return store.job(id);
     }
     Note note(long id,NoteInput input,String actor) {
