@@ -21,4 +21,4 @@ The browser suite uses the actual app, database, HTTP API, and Chrome DOM. It cr
 
 The generated PDF was checked for a PDF signature and nontrivial content size. PDF text extraction was not performed because no extraction library was installed. Browser checks do not constitute a load benchmark, accessibility certification, or jurisdiction-specific accounting validation.
 
-Run `mvnw verify` and `node scripts/browser-test.mjs` to reproduce. Retained evidence is in `browser-results.json` and `screenshots/`; generated scratch profiles/databases are ignored by Git.
+Run `mvnw verify` and `node scripts/browser-test.mjs` to reproduce. Retained evidence includes the [36 browser results](browser-results.json), [workshop overview](screenshots/overview.png), [customer portal](screenshots/customer-portal.png), [repair board](screenshots/repair-board.png), [invoice](screenshots/invoice.png), [sign-in screen](screenshots/login.png), and [phone layout](screenshots/mobile.png). Generated scratch profiles/databases are ignored by Git.
