@@ -451,8 +451,8 @@ function formDialog(title, subtitle, body, endpoint, method = 'POST', button = '
     `<button class="btn" data-action="close-dialog">Go back</button><button class="btn primary" type="submit" form="operation-form">${esc(button)}</button>`,
   );
 }
-function moneyLines(j) {
-  return `<div class="money-lines"><div class="info-row"><span>Labor & service</span><span>${money(j.laborCents)}</span></div>${j.partQuantity ? `<div class="info-row"><span>${esc(j.partName)} × ${j.partQuantity}</span><span>${money(j.partUnitCents * j.partQuantity)}</span></div>` : ''}<div class="info-row"><span>Tax</span><span>${money(j.taxCents)}</span></div><div class="info-row"><span>Total estimate</span><span>${money(j.totalCents)}</span></div></div>`;
+function moneyLines(j, totalLabel = 'Total estimate') {
+  return `<div class="money-lines"><div class="info-row"><span>Labor & service</span><span>${money(j.laborCents)}</span></div>${j.partQuantity ? `<div class="info-row"><span>${esc(j.partName)} × ${j.partQuantity}</span><span>${money(j.partUnitCents * j.partQuantity)}</span></div>` : ''}<div class="info-row"><span>Tax</span><span>${money(j.taxCents)}</span></div><div class="info-row"><span>${esc(totalLabel)}</span><span>${money(j.totalCents)}</span></div></div>`;
 }
 const nextStatus = (j) =>
   ({
@@ -648,7 +648,7 @@ function invoiceDetail(id) {
   openDialog(
     `Invoice INV-${String(i.id).padStart(4, '0')}`,
     `WO-${i.jobId} · ${pretty(invoiceStatus(i))}`,
-    `<div class="invoice-document"><div class="invoice-heading"><div>${brand()}<p>Circuit House · Independent repair studio</p></div><div><h3>INVOICE</h3><p>INV-${String(i.id).padStart(4, '0')} · ${new Date(i.createdAt).toLocaleDateString()}</p></div></div><div class="invoice-bill">BILL TO<br><strong>${esc(i.customerName)}</strong><br>${esc(i.customerEmail)}<br>Device: ${esc(i.deviceModel)} · Work order ${i.jobId}</div>${moneyLines(i)}<div class="info-row"><span>Payments received</span><span>${money(i.paidCents)}</span></div><div class="info-row"><span>Balance due</span><span>${money(i.totalCents - i.paidCents)}</span></div>${payments.length ? `<div class="receipt-list"><strong>PAYMENT RECEIPTS</strong>${payments.map((p) => `<div>${new Date(p.createdAt).toLocaleDateString()} · ${pretty(p.method)} · ${money(p.amountCents)} · ${esc(p.reference)}</div>`).join('')}</div>` : ''}<p class="description">Thank you for giving your device another chapter. Payment receipts record funds received outside RepairDesk.</p></div>`,
+    `<div class="invoice-document"><div class="invoice-heading"><div>${brand()}<p>Circuit House · Independent repair studio</p></div><div><h3>INVOICE</h3><p>INV-${String(i.id).padStart(4, '0')} · ${new Date(i.createdAt).toLocaleDateString()}</p></div></div><div class="invoice-bill">BILL TO<br><strong>${esc(i.customerName)}</strong><br>${esc(i.customerEmail)}<br>Device: ${esc(i.deviceModel)} · Work order ${i.jobId}</div>${moneyLines(i, 'Invoice total')}<div class="info-row"><span>Payments received</span><span>${money(i.paidCents)}</span></div><div class="info-row"><span>Balance due</span><span>${money(i.totalCents - i.paidCents)}</span></div>${payments.length ? `<div class="receipt-list"><strong>PAYMENT RECEIPTS</strong>${payments.map((p) => `<div>${new Date(p.createdAt).toLocaleDateString()} · ${pretty(p.method)} · ${money(p.amountCents)} · ${esc(p.reference)}</div>`).join('')}</div>` : ''}<p class="description">Thank you for giving your device another chapter. Payment receipts record funds received outside RepairDesk.</p></div>`,
     `<button class="btn" data-action="close-dialog">Close</button><button class="btn" data-action="print">${icon('print', 13)}Print invoice</button>${owner() && i.paidCents < i.totalCents ? `<button class="btn primary" data-action="payment" data-id="${i.id}">${icon('money', 13)}Record payment</button>` : ''}`,
   );
 }
