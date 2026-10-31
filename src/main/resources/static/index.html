@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f6f7fb" />
+    <meta
+      name="description"
+      content="RepairDesk: a calmer workspace for independent repair shops. Intake, estimates, approvals, repairs, and invoices."
+    />
+    <title>RepairDesk · Good repairs start here.</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <div id="app">
+      <main id="main" class="loading">
+        <span class="wordmark">repair<span>desk</span><b>↗</b></span>
+        <p>Opening the workshop…</p>
+      </main>
+    </div>
+    <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+    <div id="toasts" aria-live="polite"></div>
+  </body>
+</html>
