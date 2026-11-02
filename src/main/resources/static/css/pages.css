@@ -1,0 +1,217 @@
+/* Screens that are not part of the app shell: sign-in and the public customer portal. */
+
+.portal-link {
+  font-family: inherit;
+  font-size: 0.6875rem !important;
+  overflow-wrap: anywhere;
+  white-space: normal !important;
+}
+.login {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 100dvh;
+  background: var(--surface);
+}
+.login-left {
+  background: var(--tint-green-strong);
+  padding: 48px 11%;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.login-left .wordmark {
+  color: var(--text);
+}
+.login-kicker {
+  font-size: 0.6875rem;
+  letter-spacing: 2px;
+  color: var(--text-2);
+  margin: 76px 0 22px;
+}
+.login-left h1 {
+  font-size: clamp(38px, 4vw, 61px);
+  font-weight: 500;
+  letter-spacing: -2.4px;
+  color: var(--text);
+  line-height: 1.15;
+  max-width: 460px;
+}
+.login-left h1 em {
+  font-style: normal;
+  color: var(--fg-green);
+}
+.login-left > p {
+  font-size: 0.875rem;
+  line-height: 1.9;
+  max-width: 340px;
+  color: var(--text-2);
+  margin-top: 23px;
+}
+.repair-illustration {
+  max-width: 440px;
+  margin-top: 25px;
+}
+.repair-illustration svg {
+  width: 100%;
+  height: auto;
+}
+.login-caption {
+  font-size: 0.6875rem;
+  color: var(--text-3);
+  margin-top: auto;
+  padding-top: 20px;
+}
+.login-right {
+  display: grid;
+  place-items: center;
+  padding: 40px;
+}
+.login-form-wrap {
+  width: 100%;
+  max-width: 360px;
+}
+.login-form-wrap h2 {
+  font-size: 1.875rem;
+  letter-spacing: -1px;
+  font-weight: 600;
+}
+.login-sub {
+  font-size: 0.8125rem;
+  color: var(--text-3);
+  margin: 12px 0 29px;
+}
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 19px;
+}
+.login-form .btn {
+  min-height: 43px;
+  font-size: 0.8125rem;
+}
+.login-form input {
+  padding: 12px;
+}
+.divider {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-size: 0.6875rem;
+  color: var(--text-3);
+  margin: 25px 0;
+}
+.divider:before,
+.divider:after {
+  height: 1px;
+  background: var(--tint-blue-strong);
+  content: '';
+  flex: 1;
+}
+.demo-login {
+  width: 100%;
+  min-height: 42px;
+  color: var(--text-3);
+  background: var(--surface-3);
+}
+.login-note {
+  text-align: center;
+  color: var(--text-3);
+  font-size: 0.6875rem;
+  line-height: 1.9;
+  margin: 19px 0;
+}
+.login-note code {
+  color: var(--text-2);
+}
+.portal-shell {
+  min-height: 100dvh;
+  background: var(--surface-3);
+  padding: 28px 20px 45px;
+}
+.portal-top {
+  max-width: 900px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin: 0 auto 45px;
+}
+.portal-top .wordmark {
+  font-size: 1.4375rem;
+}
+.portal-content {
+  max-width: 680px;
+  margin: auto;
+}
+.portal-eyebrow {
+  font-size: 0.6875rem;
+  letter-spacing: 1.7px;
+  color: var(--text-3);
+  margin-bottom: 13px;
+}
+.portal-content h1 {
+  font-size: 2.0625rem;
+  letter-spacing: -1.2px;
+}
+.portal-sub {
+  font-size: 0.8125rem;
+  color: var(--text-3);
+  margin: 12px 0 25px;
+  line-height: 1.8;
+}
+.portal-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  padding: 28px;
+  margin: 20px 0;
+}
+.portal-card h2 {
+  font-size: 1rem;
+  color: var(--text-2);
+  margin-bottom: 12px;
+}
+.portal-card .description {
+  margin-bottom: 22px;
+}
+.portal-steps {
+  display: flex;
+  justify-content: space-between;
+  gap: 5px;
+  margin: 24px 0 30px;
+}
+.portal-step {
+  text-align: center;
+  flex: 1;
+  font-size: 0.6875rem;
+  color: var(--text-3);
+  position: relative;
+}
+.portal-step span {
+  display: grid;
+  place-items: center;
+  margin: 0 auto 8px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--surface-4);
+  color: var(--text-3);
+}
+.portal-step.done span {
+  background: #e6ecff;
+  color: #869ce0;
+}
+.portal-decision {
+  display: flex;
+  gap: 10px;
+  margin-top: 23px;
+  flex-wrap: wrap;
+}
+.portal-foot {
+  text-align: center;
+  color: var(--text-3);
+  font-size: 0.6875rem;
+  line-height: 1.9;
+  margin-top: 28px;
+}

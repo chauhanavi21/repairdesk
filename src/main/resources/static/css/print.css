@@ -1,0 +1,53 @@
+/* Print (invoices) and reduced-motion preferences. */
+
+@media print {
+  body {
+    background: white;
+    color: #26334d;
+  }
+  .shell,
+  .sidebar,
+  .overlay,
+  #toasts,
+  .skip,
+  .dialog-header,
+  .dialog-footer {
+    display: none !important;
+  }
+  dialog[open] {
+    display: block !important;
+    position: static;
+    max-height: none;
+    width: 100%;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    margin: 0;
+    padding: 0;
+  }
+  dialog::backdrop {
+    background: white;
+  }
+  .dialog-body {
+    padding: 20px;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .invoice-heading {
+    margin-top: 15px;
+  }
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *:before,
+  *:after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
