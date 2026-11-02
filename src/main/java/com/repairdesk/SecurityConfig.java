@@ -18,7 +18,7 @@ class SecurityConfig {
             .orElseThrow(()->new UsernameNotFoundException("Invalid email or password."));
     }
     @Bean SecurityFilterChain security(HttpSecurity http) throws Exception {
-        http.authorizeHttpRequests(a->a.requestMatchers("/","/index.html","/styles.css","/app.js","/favicon.svg","/api/session","/api/portal/**","/actuator/health","/error").permitAll().anyRequest().authenticated())
+        http.authorizeHttpRequests(a->a.requestMatchers("/","/index.html","/styles.css","/app.js","/css/**","/js/**","/favicon.svg","/api/session","/api/portal/**","/actuator/health","/error").permitAll().anyRequest().authenticated())
             .formLogin(f->f.loginProcessingUrl("/api/auth/login").usernameParameter("email")
                 .successHandler((req,res,auth)->res.setStatus(204)).failureHandler((req,res,error)->{
                     res.setStatus(401);res.setContentType("application/json");res.getWriter().write("{\"detail\":\"Invalid email or password.\"}");
