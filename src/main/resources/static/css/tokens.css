@@ -1,0 +1,150 @@
+/*
+ * Theme tokens. Everything else in the stylesheet refers to these variables,
+ * so a theme is just a different set of values.
+ *
+ * Text steps (on --surface):  --text 11:1 | --text-2 7:1 | --text-3 4.6:1  (AA for body text)
+ * Theme selection: follows the OS by default; [data-theme="light|dark"] on <html> overrides it.
+ */
+:root {
+  color-scheme: light;
+
+  --accent: #4a5fe0;
+  --accent-hover: #3b4fd0;
+  --on-accent: #ffffff;
+  --blue: var(--accent);
+  --ring: #8fa0ff;
+
+  /* surfaces, light to dark steps */
+  --surface: #ffffff;
+  --surface-2: #fafbfe;
+  --surface-3: #f3f5fb;
+  --surface-4: #e9edf6;
+  --surface-hover: #f1f4ff;
+  --page: #f4f6fb;
+
+  --line: #dfe4ef;
+  --line-strong: #c3cbdc;
+
+  /* text: noticeably darker than before */
+  --text: #17213a;
+  --text-2: #36425e;
+  --text-3: #545f78;
+  --ink: var(--text);
+  --muted: var(--text-3);
+
+  /* tinted chips: background + matching readable foreground */
+  --tint-blue: #e8edff;
+  --tint-blue-strong: #d9e1ff;
+  --tint-green: #e3f4e8;
+  --tint-green-strong: #cfebd8;
+  --tint-amber: #fdf0d3;
+  --tint-amber-strong: #fbe5b2;
+  --tint-red: #fde6e2;
+  --tint-red-strong: #fbd3cc;
+  --tint-lilac: #f0e8fb;
+  --tint-lilac-strong: #e3d6f6;
+  --fg-blue: #3748b8;
+  --fg-green: #1f6b3a;
+  --fg-amber: #8a5a00;
+  --fg-red: #b02a37;
+  --fg-lilac: #6a41a8;
+
+  --shadow: 0 1px 3px #1d2c4c14;
+  --shadow-lg: 0 30px 90px #1b28543b;
+  --overlay: #17244266;
+
+  /* dark chrome (sidebar) is dark in both themes */
+  --chrome: #19253d;
+  --chrome-2: #222f49;
+
+  --nav: 231px;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --accent: #7b8cff;
+  --accent-hover: #93a1ff;
+  --on-accent: #0b1020;
+  --ring: #93a1ff;
+
+  --surface: #151c2e;
+  --surface-2: #1a2236;
+  --surface-3: #1f2840;
+  --surface-4: #28324d;
+  --surface-hover: #232d47;
+  --page: #0e1424;
+
+  --line: #2b3550;
+  --line-strong: #3d4a6b;
+
+  --text: #eef2fc;
+  --text-2: #c9d2e6;
+  --text-3: #9fabc5;
+
+  --tint-blue: #1f2b57;
+  --tint-blue-strong: #2a3a74;
+  --tint-green: #16382a;
+  --tint-green-strong: #1d4a37;
+  --tint-amber: #3d2f12;
+  --tint-amber-strong: #4e3a12;
+  --tint-red: #432024;
+  --tint-red-strong: #55272c;
+  --tint-lilac: #2d2150;
+  --tint-lilac-strong: #3b2b66;
+  --fg-blue: #a9b8ff;
+  --fg-green: #7fd9a1;
+  --fg-amber: #f2c46b;
+  --fg-red: #ff9aa2;
+  --fg-lilac: #c9a8ff;
+
+  --shadow: 0 1px 3px #00000066;
+  --shadow-lg: 0 30px 90px #000000aa;
+  --overlay: #04070fb3;
+
+  --chrome: #0f1626;
+  --chrome-2: #18213a;
+}
+
+/* No explicit choice: follow the operating system. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+
+    --accent: #7b8cff;
+    --accent-hover: #93a1ff;
+    --on-accent: #0b1020;
+    --ring: #93a1ff;
+    --surface: #151c2e;
+    --surface-2: #1a2236;
+    --surface-3: #1f2840;
+    --surface-4: #28324d;
+    --surface-hover: #232d47;
+    --page: #0e1424;
+    --line: #2b3550;
+    --line-strong: #3d4a6b;
+    --text: #eef2fc;
+    --text-2: #c9d2e6;
+    --text-3: #9fabc5;
+    --tint-blue: #1f2b57;
+    --tint-blue-strong: #2a3a74;
+    --tint-green: #16382a;
+    --tint-green-strong: #1d4a37;
+    --tint-amber: #3d2f12;
+    --tint-amber-strong: #4e3a12;
+    --tint-red: #432024;
+    --tint-red-strong: #55272c;
+    --tint-lilac: #2d2150;
+    --tint-lilac-strong: #3b2b66;
+    --fg-blue: #a9b8ff;
+    --fg-green: #7fd9a1;
+    --fg-amber: #f2c46b;
+    --fg-red: #ff9aa2;
+    --fg-lilac: #c9a8ff;
+    --shadow: 0 1px 3px #00000066;
+    --shadow-lg: 0 30px 90px #000000aa;
+    --overlay: #04070fb3;
+    --chrome: #0f1626;
+    --chrome-2: #18213a;
+  }
+}
