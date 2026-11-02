@@ -546,7 +546,12 @@ try {
   await check('session survives a browser reload', async () => {
     await send('Page.reload');
     await until(() => evaluate("!!document.querySelector('.sidebar')"), 'session restore');
-    assert((await text()).includes('Browser Technician'));
+    // textContent, not innerText: at phone widths the closed drawer is hidden from layout by design.
+    assert(
+      await evaluate(
+        "document.querySelector('.profile-copy')?.textContent.includes('Browser Technician')",
+      ),
+    );
   });
   await check('portal reports collected status and settled balance', async () => {
     await evaluate(`location.hash=${JSON.stringify('track/' + job.portalToken)}`);
