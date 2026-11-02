@@ -1,0 +1,599 @@
+/*
+ * Responsive layer. Loaded last, so it overrides the desktop defaults in the other files.
+ *
+ * Breakpoints (content-driven, not device-driven):
+ *   >= 1600  wide desktop    - more padding, wider side column
+ *    < 1200  small desktop   - narrower sidebar, two-column grids
+ *    <  900  tablet/phone    - sidebar becomes a drawer; tables become cards
+ *    <  600  phone           - single columns, full-width dialogs
+ *    <  380  small phone     - tightest spacing
+ *
+ * Text never goes below 11px. Touch devices get 44px hit targets.
+ */
+
+:root {
+  --gutter: clamp(14px, 3.2vw, 34px);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+body {
+  overflow-x: hidden;
+  overflow-wrap: break-word;
+}
+img,
+svg,
+video {
+  max-width: 100%;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Fluid by default: the page frame follows the gutter token at every width. */
+.content {
+  padding: clamp(18px, 2.4vw, 30px) calc(var(--gutter) + var(--safe-right)) calc(30px + var(--safe-bottom))
+    calc(var(--gutter) + var(--safe-left));
+}
+.topbar {
+  padding-left: calc(var(--gutter) + var(--safe-left));
+  padding-right: calc(var(--gutter) + var(--safe-right));
+}
+.page-heading h1 {
+  font-size: clamp(1.4375rem, 1.1rem + 1.4vw, 1.75rem);
+}
+.page-heading {
+  flex-wrap: wrap;
+}
+.page-heading > div:first-child {
+  min-width: 0;
+  flex: 1 1 260px;
+}
+.page-heading p {
+  max-width: 60ch;
+}
+.panel-header {
+  flex-wrap: wrap;
+}
+.stat-value {
+  font-size: clamp(1.5rem, 1.1rem + 1vw, 2rem);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+/* Four stat tiles: 4 across, then 2x2. Never 3 + 1. */
+.stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.card-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+}
+.board {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr));
+}
+.pipeline {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 96px), 1fr));
+}
+.table-scroll {
+  -webkit-overflow-scrolling: touch;
+}
+.portal-steps {
+  list-style: none;
+  padding: 0;
+}
+.cell-action {
+  text-align: right;
+}
+/* Sidebar logo: the old margin sat on an inline span, so it never applied and the logo touched the shop card. */
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 2px 0 26px;
+  padding: 0 12px;
+}
+/* Rows that are buttons shrink-wrap by default; stretch them so the price sits at the edge. */
+.pickup {
+  width: 100%;
+  text-align: left;
+}
+.pickup > span:nth-child(2) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Keyboard users get a visible target everywhere. */
+.btn:focus-visible,
+.icon-btn:focus-visible,
+.tab:focus-visible,
+.nav-link:focus-visible {
+  outline-offset: 2px;
+}
+
+/* ---- Wide desktop ------------------------------------------------------- */
+/* Type is in rem, so raising the root size scales all text on big monitors. */
+@media (min-width: 1600px) {
+  html {
+    font-size: 17px;
+  }
+  :root {
+    --nav: 260px;
+    --gutter: 45px;
+  }
+  .dashboard-grid {
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
+  .stat {
+    padding: 24px;
+  }
+  td {
+    padding-top: 20px;
+    padding-bottom: 20px;
+  }
+}
+
+@media (min-width: 2200px) {
+  html {
+    font-size: 19px;
+  }
+  :root {
+    --nav: 290px;
+  }
+  .content {
+    max-width: 2000px;
+  }
+}
+
+/* ---- Small desktop ------------------------------------------------------ */
+@media (max-width: 1199px) {
+  :root {
+    --nav: 210px;
+  }
+  .dashboard-grid {
+    grid-template-columns: minmax(0, 1fr) 270px;
+    gap: 18px;
+  }
+  .date {
+    display: none;
+  }
+  .searchbox {
+    width: clamp(150px, 20vw, 220px);
+  }
+  td,
+  th {
+    padding-left: 15px;
+    padding-right: 15px;
+  }
+}
+@media (max-width: 1049px) {
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dashboard-grid,
+  .settings-grid {
+    grid-template-columns: 1fr;
+  }
+  .aside-stack {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  }
+  .aside-stack > .panel:last-child {
+    grid-column: 1 / -1;
+  }
+  .connection {
+    display: none;
+  }
+}
+
+/* ---- Tablet and phone: drawer navigation -------------------------------- */
+@media (max-width: 899px) {
+  :root {
+    --nav: min(300px, 86vw);
+  }
+  .sidebar {
+    transform: translateX(-102%);
+    transition: transform 0.22s ease;
+    padding-top: calc(31px + var(--safe-top));
+    padding-bottom: calc(20px + var(--safe-bottom));
+    overflow: hidden; /* the middle (.sidebar-scroll) scrolls; profile stays pinned */
+    visibility: hidden;
+  }
+  .sidebar.open {
+    transform: translateX(0);
+    visibility: visible;
+    box-shadow: 8px 0 40px #0b122440;
+  }
+  .overlay.open {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: #18254166;
+    z-index: 29;
+  }
+  body.menu-open {
+    overflow: hidden;
+  }
+  .shell {
+    margin-left: 0;
+  }
+  .topbar {
+    height: calc(60px + var(--safe-top));
+    padding-top: var(--safe-top);
+    position: sticky;
+    top: 0;
+    z-index: 15;
+  }
+  .mobile-menu {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    margin-left: -10px;
+    background: transparent;
+    border: 0;
+    padding: 0;
+    color: var(--text-2);
+  }
+  .crumbs > span {
+    display: none;
+  }
+  .crumbs {
+    min-width: 0;
+  }
+  .crumbs strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.9375rem;
+  }
+  .searchbox kbd {
+    display: none;
+  }
+  .searchbox {
+    width: clamp(120px, 32vw, 260px);
+  }
+
+  /* Tables become one card per row. The primary cell is the card title. */
+  .data-table,
+  .data-table tbody,
+  .data-table tr,
+  .data-table td {
+    display: block;
+    width: 100%;
+  }
+  .data-table {
+    white-space: normal;
+  }
+  .data-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .data-table tbody {
+    padding: 4px 14px 8px;
+  }
+  .data-table tr {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    margin: 12px 0;
+    padding: 4px 14px;
+    background: var(--surface);
+  }
+  .data-table td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+    text-align: right;
+    min-height: 44px;
+  }
+  .data-table td:last-child {
+    border-bottom: 0;
+  }
+  .data-table td::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    font-size: 0.6875rem;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+    color: var(--text-3);
+    text-align: left;
+  }
+  .data-table td.cell-primary {
+    display: block;
+    text-align: left;
+    padding: 12px 0;
+  }
+  .data-table td.cell-primary::before {
+    display: none;
+  }
+  .data-table .device {
+    min-width: 0;
+  }
+  .data-table td.cell-action {
+    justify-content: flex-end;
+  }
+  .data-table td.cell-action::before {
+    display: none;
+  }
+  .data-table td.cell-action .btn {
+    width: 100%;
+  }
+  /* The icon-only arrow just repeats the tappable title, so drop it from cards. */
+  .data-table td.cell-action:has(> .icon-btn) {
+    display: none;
+  }
+
+  /* In the drawer, keep sign-out reachable: the promo card is decoration and can go. */
+  .shop-note {
+    display: none;
+  }
+}
+
+/* ---- Phone -------------------------------------------------------------- */
+@media (max-width: 599px) {
+  .heading-actions {
+    width: 100%;
+  }
+  .heading-actions .btn {
+    flex: 1;
+    min-height: 44px;
+  }
+  .page-heading p {
+    font-size: 0.8125rem;
+  }
+  .toolbar {
+    align-items: stretch;
+  }
+  .toolbar .tabs {
+    width: 100%;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding-bottom: 4px;
+    scrollbar-width: thin;
+  }
+  .tab {
+    white-space: nowrap;
+  }
+  .searchbox {
+    width: auto;
+    flex: 1;
+    min-width: 0;
+  }
+  .tools {
+    flex: 1;
+    min-width: 0;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .stat {
+    padding: 14px;
+  }
+  .stat-foot {
+    font-size: 0.6875rem;
+  }
+  .dashboard-grid,
+  .aside-stack,
+  .board,
+  .card-grid,
+  .form-grid,
+  .detail-grid {
+    grid-template-columns: 1fr;
+  }
+  .pipeline {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: 0 14px 16px;
+    gap: 8px;
+  }
+  .panel-header {
+    padding: 16px;
+  }
+  .bench-card p {
+    max-width: none;
+  }
+  .page-footer {
+    flex-direction: column;
+    gap: 4px;
+  }
+  .page-footer > :last-child {
+    max-width: none;
+    text-align: left;
+  }
+
+  /* Dialogs become bottom sheets. */
+  dialog {
+    width: 100vw;
+    max-width: 100vw;
+    max-height: 94dvh;
+    margin: auto 0 0;
+    border-radius: 16px 16px 0 0;
+    border-bottom: 0;
+  }
+  .dialog-header,
+  .dialog-body,
+  .dialog-footer {
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+  .dialog-footer {
+    padding-bottom: calc(15px + var(--safe-bottom));
+    position: sticky;
+    bottom: 0;
+  }
+  .dialog-footer .btn {
+    flex: 1 1 140px;
+    min-height: 44px;
+  }
+  .field.full {
+    grid-column: auto;
+  }
+  .field input,
+  .field select,
+  .field textarea {
+    font-size: 1rem; /* 16px stops iOS from zooming on focus */
+    min-height: 44px;
+  }
+  .invoice-heading {
+    flex-direction: column;
+  }
+
+  /* Sign-in */
+  .login {
+    grid-template-columns: 1fr;
+    min-height: 100dvh;
+  }
+  .login-left {
+    padding: calc(24px + var(--safe-top)) 24px 28px;
+  }
+  .login-kicker {
+    margin: 26px 0 12px;
+  }
+  .login-left h1 {
+    font-size: clamp(2rem, 9vw, 2.6rem);
+    letter-spacing: -1.5px;
+  }
+  .repair-illustration,
+  .login-caption {
+    display: none;
+  }
+  .login-right {
+    padding: 28px 22px calc(32px + var(--safe-bottom));
+    align-items: start;
+  }
+
+  /* Customer portal */
+  .portal-shell {
+    padding: calc(22px + var(--safe-top)) 16px calc(40px + var(--safe-bottom));
+  }
+  .portal-top {
+    margin-bottom: 28px;
+  }
+  .portal-card {
+    padding: 20px;
+  }
+  .portal-content h1 {
+    font-size: clamp(1.7rem, 8vw, 2rem);
+  }
+  .portal-decision .btn {
+    flex: 1 1 100%;
+    min-height: 46px;
+  }
+  .portal-steps {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    row-gap: 14px;
+  }
+  .toast-stack,
+  #toasts {
+    left: 12px;
+    right: 12px;
+    bottom: calc(12px + var(--safe-bottom));
+    max-width: none;
+  }
+}
+
+/* ---- Small phone -------------------------------------------------------- */
+@media (max-width: 379px) {
+  :root {
+    --gutter: 12px;
+  }
+  .stats {
+    grid-template-columns: 1fr;
+  }
+  .pipeline {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .portal-top .pill {
+    display: none;
+  }
+}
+
+/* ---- Short landscape phones --------------------------------------------- */
+@media (max-height: 480px) and (orientation: landscape) {
+  .login-left {
+    padding-top: 18px;
+    padding-bottom: 18px;
+  }
+  .login-kicker {
+    margin-top: 14px;
+  }
+  .repair-illustration {
+    display: none;
+  }
+  dialog {
+    max-height: 100dvh;
+  }
+}
+
+/* ---- Touch devices: comfortable hit targets ----------------------------- */
+@media (pointer: coarse) {
+  .btn,
+  .icon-btn,
+  .tab,
+  .nav-link {
+    min-height: 44px;
+  }
+  .icon-btn {
+    min-width: 44px;
+  }
+  .btn.small {
+    min-height: 40px;
+  }
+  .text-link {
+    min-height: 32px;
+  }
+  .toast button {
+    min-width: 36px;
+    min-height: 36px;
+  }
+}
+
+/* ---- Hover only where hover exists -------------------------------------- */
+@media (hover: none) {
+  tbody tr:hover,
+  .job-card:hover {
+    background: inherit;
+  }
+}
+
+/* ---- User preferences --------------------------------------------------- */
+@media (prefers-contrast: more) {
+  :root {
+    --line: var(--line-strong);
+    --text-3: var(--text-2);
+  }
+  .btn,
+  .panel,
+  .stat {
+    border-color: var(--line-strong);
+  }
+}
+@media (forced-colors: active) {
+  .badge,
+  .pill,
+  .btn {
+    border: 1px solid CanvasText;
+  }
+  .nav-link.active {
+    outline: 2px solid Highlight;
+  }
+}
