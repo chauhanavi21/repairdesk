@@ -2,7 +2,7 @@
 
 **Good repairs start with a clearer desk.** A complete Java application for independent phone, laptop, and console repair shops: device intake, diagnosis, customer-approved estimates, parts usage, repair progress, printable invoices, and payment receipts.
 
-This project solves a workshop's daily problem: keeping devices, customers, approvals, and money in agreement. It is a separate application and local Git repository from ReliefOps, with a different business domain, workflows, customer portal, and interface. No remote is configured and nothing has been pushed.
+This project solves a workshop's daily problem: keeping devices, customers, approvals, and money in agreement. It is a separate application and local Git repository from ReliefOps, with a different business domain, workflows, customer portal, and interface. The repository is hosted at https://github.com/chauhanavi21/repairdesk.
 
 ![RepairDesk workshop overview](docs/screenshots/overview.png)
 
@@ -88,7 +88,9 @@ src/main/java/com/repairdesk/
   ApiErrors.java                safe error responses
   SecurityConfig.java          sessions, roles, CSRF, response headers
   Bootstrap.java               fictional demo / first-owner setup
-src/main/resources/            configuration, migrations, complete browser app
+src/main/resources/            configuration and migrations
+  static/js/                   browser app as ES modules: components/, views/, dialogs/, theme
+  static/css/                  tokens (light/dark), layout, components, responsive, print
 src/test/                      real database and HTTP integration tests
 scripts/                       launchers and isolated real-Chrome workflow tests
 docs/                          architecture, API, operations, verification

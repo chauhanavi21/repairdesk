@@ -52,7 +52,7 @@ For local H2 backups, stop Java and copy `data/repairdesk.mv.db` to a separate b
 - `mvnw verify` runs database/HTTP integration tests, then packages an executable JAR.
 - `node scripts/browser-test.mjs` needs Node 22+ and Chrome/Edge. It starts its own Java process with a unique file database, a hidden headless browser, and dynamically chosen ports. It stops its own process tree afterward, including Windows Java launcher children.
 - Browser screenshots, an invoice PDF, and JSON results are saved under `test-results/<run>/`. They do not touch normal demo data. Set `CHROME_BIN` if necessary.
-- A GitHub Actions workflow is supplied for future use, but no remote is configured and the repository has not been pushed.
+- A GitHub Actions workflow is supplied in `.github/workflows`. It has not been run on GitHub from this repository, so treat the CI status as unverified.
 
 ## Deployment scope
 
