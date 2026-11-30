@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
 import java.time.LocalDate;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -30,6 +31,38 @@ class SecurityIntegrationTest {
         var j=workshop.quote(job().id(),new QuoteInput("Repair",1000,null,0,0),"test");
         mvc.perform(post("/api/portal/"+j.portalToken()+"/decision").contentType(MediaType.APPLICATION_JSON).content("{\"revision\":1,\"decision\":\"APPROVED\"}")).andExpect(status().isForbidden());
         mvc.perform(post("/api/portal/"+j.portalToken()+"/decision").with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"revision\":1,\"decision\":\"APPROVED\"}")).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("APPROVED"));
+    }
+    @Test void itemizedEstimateResponsesKeepTheCustomerViewPrivateAndSupportLegacyInput() throws Exception {
+        var j=job();
+        var part=catalog.part(new PartInput("P-"+UUID.randomUUID(),"Replacement screen",2,7500,1),"test");
+        String endpoint="/api/jobs/"+j.id()+"/estimate";
+        mvc.perform(post(endpoint).with(user("tech").roles("TECHNICIAN")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("""
+                {"summary":"Replace display","laborCents":5000,"taxBasisPoints":0,"partId":%d,"partQuantity":1}
+                """.formatted(part.id())))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.parts[0].partId").value(part.id()))
+            .andExpect(jsonPath("$.partName").value("Replacement screen"));
+        mvc.perform(post(endpoint).with(user("tech").roles("TECHNICIAN")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+            .content("""
+                {"summary":"Revised display repair","laborCents":5000,"taxBasisPoints":0,"parts":[{"partId":%d,"quantity":2}]}
+                """.formatted(part.id())))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.parts[0].quantity").value(2))
+            .andExpect(jsonPath("$.partQuantity").value(2));
+        mvc.perform(get("/api/portal/"+j.portalToken())).andExpect(status().isOk())
+            .andExpect(jsonPath("$.parts[0].name").value("Replacement screen"))
+            .andExpect(jsonPath("$.parts[0].unitCents").value(7500)).andExpect(jsonPath("$.parts[0].partId").doesNotExist());
+    }
+    @Test void invalidEstimateLinesDoNotAdvanceTheRevision() throws Exception {
+        var j=job();
+        String endpoint="/api/jobs/"+j.id()+"/estimate";
+        for(String parts:new String[]{"[null]","[{\"partId\":1,\"quantity\":0}]",
+            "[{\"partId\":1,\"quantity\":1},{\"partId\":1,\"quantity\":1}]"}) {
+            mvc.perform(post(endpoint).with(user("tech").roles("TECHNICIAN")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"summary\":\"Repair\",\"parts\":"+parts+"}")).andExpect(status().isBadRequest());
+        }
+        mvc.perform(get("/api/jobs/"+j.id()).with(user("tech").roles("TECHNICIAN")))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.quoteRevision").value(0))
+            .andExpect(jsonPath("$.parts").isEmpty());
     }
     @Test void techniciansCannotManagePartsOrStaff() throws Exception {
         mvc.perform(post("/api/parts").with(user("tech").roles("TECHNICIAN")).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"sku\":\"X\",\"name\":\"Part\",\"quantity\":1,\"priceCents\":100,\"threshold\":1}")).andExpect(status().isForbidden());
