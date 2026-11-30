@@ -1,6 +1,6 @@
 /** Create/edit forms. Each function opens a formDialog; submission is handled by main.js. */
 import { state, owner } from '../state.js';
-import { money, pretty, cents } from '../format.js';
+import { money, pretty } from '../format.js';
 import { field } from '../components/field.js';
 import { formDialog } from '../components/dialog.js';
 
@@ -137,48 +137,4 @@ export function estimateDecision(decision) {
     'POST',
     decision === 'APPROVED' ? 'Approve repair' : 'Decline estimate',
   );
-}
-
-export function estimateForm(id) {
-  const j = state.data.jobs.find((j) => j.id === id);
-  formDialog(
-    'Prepare an estimate',
-    `WO-${id} · A new version must be approved by the customer.`,
-    field('Repair plan visible to customer', 'summary', 'textarea', { full: true, maxlength: 1500, value: j.quoteSummary }) +
-      field('Labor charge (USD)', 'laborCents', 'number', { money: true, step: '.01', max: 100000, value: (j.laborCents / 100).toFixed(2) }) +
-      field('Tax rate (%)', 'taxBasisPoints', 'number', { rate: true, step: '.01', max: 25, value: (j.taxBasisPoints / 100).toFixed(2) }) +
-      field('Replacement part', 'partId', 'select', {
-        full: true,
-        optional: true,
-        value: j.partId ?? '',
-        items: [
-          ['', 'No replacement part'],
-          ...state.data.parts.map((p) => [p.id, `${p.name} · ${money(p.priceCents)} · ${p.quantity - p.reserved} available`]),
-        ],
-      }) +
-      field('Part quantity', 'partQuantity', 'number', { min: 1, max: 10000, value: j.partQuantity || 1, full: true }) +
-      '<div class="callout field full" id="quote-preview"></div>',
-    `/jobs/${id}/estimate`,
-    'POST',
-    j.quoteRevision ? 'Send revised estimate' : 'Send estimate for approval',
-  );
-  previewQuote();
-}
-
-/** Live total shown while editing an estimate. Mirrors the server's half-up basis-point rounding. */
-export function previewQuote() {
-  const form = document.querySelector('#operation-form');
-  if (!form?.dataset.endpoint.endsWith('/estimate')) return;
-  const part = state.data.parts.find((p) => p.id === Number(form.elements.partId.value));
-  form.elements.partQuantity.disabled = !part;
-  const out = document.querySelector('#quote-preview');
-  try {
-    const labor = cents(form.elements.laborCents.value || 0),
-      qty = part ? Number(form.elements.partQuantity.value) : 0,
-      subtotal = labor + (part?.priceCents || 0) * qty,
-      tax = Math.floor((subtotal * cents(form.elements.taxBasisPoints.value || 0) + 5000) / 10000);
-    out.textContent = `Estimate total: ${money(subtotal + tax)} · Parts are reserved only after customer approval. Sending an estimate creates a new revision.`;
-  } catch {
-    out.textContent = 'Enter valid amounts to preview the estimate.';
-  }
 }

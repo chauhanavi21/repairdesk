@@ -443,6 +443,9 @@ video {
     flex: 1 1 140px;
     min-height: 44px;
   }
+  .estimate-parts .btn {
+    min-height: 44px;
+  }
   .field.full {
     grid-column: auto;
   }

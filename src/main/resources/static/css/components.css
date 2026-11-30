@@ -798,6 +798,34 @@ dialog::backdrop {
   color: var(--text-3);
   line-height: 1.7;
 }
+.estimate-parts {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.estimate-parts legend {
+  color: var(--text-1);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  margin-bottom: 5px;
+}
+.estimate-parts > .btn {
+  align-self: flex-start;
+}
+#estimate-parts:not(:empty) {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 3px;
+}
+.estimate-part-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(4.5rem, 0.35fr) auto;
+  align-items: end;
+  gap: 8px;
+}
+.estimate-part-row .btn {
+  min-height: 37px;
+}
 .form-error {
   background: var(--tint-red);
   color: var(--fg-red);

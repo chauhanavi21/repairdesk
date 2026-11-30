@@ -74,9 +74,9 @@ export function pageHeading({ kicker, title, subtitle, action = '', actionLabel 
 
 /** Price lines used by estimates and invoices. */
 export function moneyLines(j, totalLabel = 'Total estimate') {
-  return `<div class="money-lines">${infoRow('Labor & service', money(j.laborCents))}${
-    j.partQuantity
-      ? infoRow(`${esc(j.partName)} × ${j.partQuantity}`, money(j.partUnitCents * j.partQuantity))
-      : ''
-  }${infoRow('Tax', money(j.taxCents))}${infoRow(esc(totalLabel), money(j.totalCents))}</div>`;
+  const parts = j.parts.map(({ name, quantity, unitCents }) => {
+    const unit = quantity > 1 ? ` <small class="muted">(${money(unitCents)} each)</small>` : '';
+    return infoRow(`${esc(name)} × ${quantity}${unit}`, money(unitCents * quantity));
+  }).join('');
+  return `<div class="money-lines">${infoRow('Labor & service', money(j.laborCents))}${parts}${infoRow('Tax', money(j.taxCents))}${infoRow(esc(totalLabel), money(j.totalCents))}</div>`;
 }

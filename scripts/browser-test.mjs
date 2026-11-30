@@ -259,6 +259,7 @@ try {
   });
   const customerName = 'Browser Customer ' + runId,
     partName = 'Browser connector ' + runId,
+    kitName = 'Browser adhesive kit ' + runId,
     model = 'Browser laptop ' + runId;
   await check('customer intake form saves contact details', async () => {
     await page('customers');
@@ -278,11 +279,20 @@ try {
       quantity: 3,
       threshold: 1,
     });
+    await create('new-part', {
+      name: kitName,
+      sku: 'KIT-' + runId,
+      priceCents: '4.25',
+      quantity: 1,
+      threshold: 1,
+    });
     assert((await text()).includes(partName));
+    assert((await text()).includes(kitName));
   });
   let data = await snapshot();
   const customer = data.customers.find((c) => c.name === customerName),
     part = data.parts.find((p) => p.name === partName),
+    kit = data.parts.find((p) => p.name === kitName),
     technician = data.technicians.find((t) => t.role === 'TECHNICIAN');
   let job;
   await check('new repair appears on the workbench', async () => {
@@ -314,33 +324,84 @@ try {
     await submit();
     assert.equal((await snapshot()).jobs.find((j) => j.id === job.id).status, 'DIAGNOSING');
   });
-  await check('estimate preview and saved total use cents', async () => {
+  await check('multi-part estimate editor and exact total fit a phone', async () => {
+    await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
     await click(`[data-action="job-detail"][data-id="${job.id}"]`);
     await click('[data-action="estimate"]');
+    await click('[data-action="estimate-add-part"]');
+    await click('[data-action="estimate-add-part"]');
     await fill({
       summary: 'Replace charging port and verify power delivery.',
       laborCents: '50.00',
       taxBasisPoints: '8.25',
-      partId: part.id,
-      partQuantity: 1,
+      'estimate-part-0': part.id,
+      'estimate-part-1': part.id,
+      'estimate-quantity-1': 2,
     });
-    assert((await text()).includes('$81.18'));
+    assert(await evaluate("document.querySelector('[name=estimate-part-1]').validity.customError"));
+    await fill({ 'estimate-part-1': kit.id });
+    await click('[data-action="estimate-add-part"]');
+    await click('[data-estimate-part]:last-child [data-action="estimate-remove-part"]');
+    assert(await evaluate("document.querySelector('#quote-preview').textContent.includes('$90.38')"));
+    assert(await evaluate("document.querySelector('#dialog').scrollWidth<=document.querySelector('#dialog').clientWidth+1"));
     await submit();
     job = (await snapshot()).jobs.find((j) => j.id === job.id);
-    assert.equal(job.totalCents, 8118);
+    assert.equal(job.totalCents, 9038);
+    assert.deepEqual(job.parts.map(({ partId, quantity, unitCents }) => [partId, quantity, unitCents]), [
+      [part.id, 1, 2499], [kit.id, 2, 425],
+    ]);
+    await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
   });
-  await check('tracking link opens anonymously and hides private fields', async () => {
+  await check('reopening an estimate restores its part choices and quantities', async () => {
+    await click(`[data-action="job-detail"][data-id="${job.id}"]`);
+    await click('[data-action="estimate"]');
+    assert.deepEqual(await evaluate(`[...document.querySelectorAll('[data-estimate-part]')].map(row=>[Number(row.querySelector('select').value),row.querySelector('input').valueAsNumber])`),
+      [[part.id, 1], [kit.id, 2]]);
+    await click('[data-action="close-dialog"]');
+  });
+  const openAnonymousPortal = async () => {
     await click('.profile [data-action="logout"]');
     await until(() => evaluate("!!document.querySelector('#login-form')"), 'staff logout');
     await evaluate(`location.hash=${JSON.stringify('track/' + job.portalToken)}`);
     await until(() => evaluate("!!document.querySelector('.portal-content')"), 'public tracking');
+  };
+  const signIn = async (email, password) => {
+    await evaluate("location.hash='overview'");
+    await until(() => evaluate("!!document.querySelector('#login-form')"), 'staff login page');
+    await fill({ email, password });
+    await evaluate("document.querySelector('#login-form').requestSubmit()");
+    await until(() => evaluate("!!document.querySelector('.sidebar')"), 'staff signed in');
+  };
+  await check('tracking link shows itemized prices and hides private fields', async () => {
+    await openAnonymousPortal();
     const content = await text();
     assert(content.includes(model));
+    assert(content.includes(partName + ' × 1'));
+    assert(content.includes(kitName + ' × 2'));
+    assert(content.includes('$4.25 each'));
     assert(!content.includes('PRIVATE-SERIAL'));
     assert(!content.includes('Private bench note'));
     assert(!content.includes('browser-' + runId + '@example.test'));
   });
   await screenshot('customer-portal');
+  await check('customer sees which part is short and approval reserves nothing', async () => {
+    await click('[data-action="decision"][data-decision="APPROVED"]');
+    await evaluate("document.querySelector('#operation-form').requestSubmit()");
+    await until(
+      () => evaluate(`document.querySelector('.form-error')?.textContent.includes(${JSON.stringify(kitName)})`),
+      'customer approval identifies the short part',
+    );
+    await signIn('owner@repairdesk.local', 'RepairDemo!2026');
+    data = await snapshot();
+    assert.equal(data.jobs.find((j) => j.id === job.id).status, 'AWAITING_APPROVAL');
+    assert.equal(data.parts.find((p) => p.id === part.id).reserved, 0);
+    assert.equal(data.parts.find((p) => p.id === kit.id).reserved, 0);
+    await page('parts');
+    await click(`[data-action="restock"][data-id="${kit.id}"]`);
+    await fill({ quantity: 2, reason: 'Supplier kit delivery' });
+    await submit();
+    await openAnonymousPortal();
+  });
   await check('customer can approve an estimate without staff credentials', async () => {
     await click('[data-action="decision"][data-decision="APPROVED"]');
     await submit();
@@ -350,19 +411,15 @@ try {
       ),
     );
   });
-  const signIn = async (email, password) => {
-    await evaluate("location.hash='overview'");
-    await until(() => evaluate("!!document.querySelector('#login-form')"), 'staff login page');
-    await fill({ email, password });
-    await evaluate("document.querySelector('#login-form').requestSubmit()");
-    await until(() => evaluate("!!document.querySelector('.sidebar')"), 'staff signed in');
-  };
-  await check('approval reserves one part', async () => {
+  await check('approval reserves every quoted part', async () => {
     await signIn('owner@repairdesk.local', 'RepairDemo!2026');
     data = await snapshot();
     const p = data.parts.find((p) => p.id === part.id);
+    const k = data.parts.find((p) => p.id === kit.id);
     assert.equal(p.quantity, 3);
     assert.equal(p.reserved, 1);
+    assert.equal(k.quantity, 3);
+    assert.equal(k.reserved, 2);
   });
   const changeStatus = async (status) => {
     await page('jobs');
@@ -370,12 +427,15 @@ try {
     await click(`[data-action="status"][data-status="${status}"]`);
     await submit();
   };
-  await check('starting repair consumes the reserved part', async () => {
+  await check('starting repair consumes all reserved parts', async () => {
     await changeStatus('IN_REPAIR');
     data = await snapshot();
     const p = data.parts.find((p) => p.id === part.id);
+    const k = data.parts.find((p) => p.id === kit.id);
     assert.equal(p.quantity, 2);
     assert.equal(p.reserved, 0);
+    assert.equal(k.quantity, 1);
+    assert.equal(k.reserved, 0);
   });
   await page('board');
   await screenshot('repair-board');
@@ -384,7 +444,10 @@ try {
     await changeStatus('READY');
     data = await snapshot();
     invoice = data.invoices.find((i) => i.jobId === job.id);
-    assert.equal(invoice.totalCents, 8118);
+    assert.equal(invoice.totalCents, 9038);
+    assert.deepEqual(invoice.parts.map(({ name, quantity, unitCents }) => [name, quantity, unitCents]), [
+      [partName, 1, 2499], [kitName, 2, 425],
+    ]);
   });
   await check('unpaid device cannot be collected', async () => {
     await page('jobs');
@@ -401,8 +464,9 @@ try {
     await page('invoices');
     await click(`[data-action="invoice"][data-id="${invoice.id}"]`);
     assert((await text()).includes(customerName));
-    assert((await text()).includes('$81.18'));
+    assert((await text()).includes('$90.38'));
     assert((await text()).includes(partName));
+    assert((await text()).includes(kitName + ' × 2'));
   });
   await screenshot('invoice');
   await check('invoice print layout produces a PDF', async () => {
@@ -414,9 +478,9 @@ try {
   });
   await check('payment form records an external receipt', async () => {
     await click(`[data-action="payment"][data-id="${invoice.id}"]`);
-    await fill({ amountCents: '81.18', method: 'CARD', reference: 'Terminal-BROWSER-1' });
+    await fill({ amountCents: '90.38', method: 'CARD', reference: 'Terminal-BROWSER-1' });
     await submit();
-    assert.equal((await snapshot()).invoices.find((i) => i.id === invoice.id).paidCents, 8118);
+    assert.equal((await snapshot()).invoices.find((i) => i.id === invoice.id).paidCents, 9038);
   });
   await check('settled repair can be collected', async () => {
     await changeStatus('COLLECTED');
@@ -558,6 +622,8 @@ try {
     await until(() => evaluate("!!document.querySelector('.portal-content')"), 'collected portal');
     assert((await text()).includes('Collected'));
     assert((await text()).includes('$0.00'));
+    const invoiceContent = await evaluate(`[...document.querySelectorAll('.portal-card')].find(card=>card.querySelector('h2')?.textContent==='Your repair invoice')?.innerText`);
+    assert(invoiceContent.includes(partName) && invoiceContent.includes(kitName));
     assert(await evaluate('document.documentElement.scrollWidth<=window.innerWidth+1'));
   });
   await check('no runtime exceptions or CSP violations', async () =>
