@@ -11,6 +11,7 @@ import { customersPage, partsPage } from './views/catalog.js';
 import { invoicesPage, activityPage, settingsPage } from './views/billing.js';
 import { loginScreen, portalScreen } from './views/public.js';
 import * as forms from './dialogs/forms.js';
+import * as estimates from './dialogs/estimates.js';
 import * as details from './dialogs/details.js';
 import { applyTheme, cycleTheme, themeLabel } from './theme.js';
 
@@ -154,7 +155,9 @@ const ACTIONS = {
     render();
   },
   'job-detail': (_, id) => details.jobDetail(id),
-  estimate: (_, id) => forms.estimateForm(id),
+  estimate: (_, id) => estimates.estimateForm(id),
+  'estimate-add-part': (el) => estimates.addPart(el),
+  'estimate-remove-part': (el) => estimates.removePart(el),
   invoice: (_, id) => details.invoiceDetail(id),
   print: () => window.print(),
   'copy-link': async (_, id) => {
@@ -187,10 +190,10 @@ document.addEventListener('input', (event) => {
     state.query = event.target.value;
     render();
   }
-  if (event.target.closest('#operation-form')) forms.previewQuote();
+  if (event.target.closest('#operation-form')) estimates.previewQuote();
 });
 document.addEventListener('change', (event) => {
-  if (event.target.closest('#operation-form')) forms.previewQuote();
+  if (event.target.closest('#operation-form')) estimates.previewQuote();
 });
 
 document.addEventListener('keydown', (event) => {
@@ -208,6 +211,22 @@ document.addEventListener('keydown', (event) => {
     document.querySelector('#search')?.focus();
   }
 });
+
+function operationPayload(form) {
+  if (form.dataset.endpoint.endsWith('/estimate')) return estimates.estimatePayload(form);
+  const data = Object.fromEntries(new FormData(form));
+  for (const input of form.querySelectorAll('input[type=number],select[name$="Id"]')) {
+    if (input.disabled) continue;
+    data[input.name] =
+      input.dataset.money || input.dataset.rate
+        ? cents(input.value)
+        : input.value === ''
+          ? null
+          : Number(input.value);
+  }
+  if (data.revision) data.revision = Number(data.revision);
+  return data;
+}
 
 // Leaving the narrow layout while the drawer is open would otherwise leave the overlay behind.
 window.matchMedia('(min-width: 900px)').addEventListener('change', (e) => e.matches && setMenuOpen(false));
@@ -229,22 +248,7 @@ document.addEventListener('submit', async (event) => {
       await api('/auth/login', { method: 'POST', body: new URLSearchParams(new FormData(form)) });
       await bootstrap();
     } else {
-      const data = Object.fromEntries(new FormData(form));
-      for (const input of form.querySelectorAll('input[type=number],select[name$="Id"]')) {
-        if (input.disabled) continue;
-        data[input.name] =
-          input.dataset.money || input.dataset.rate
-            ? cents(input.value)
-            : input.value === ''
-              ? null
-              : Number(input.value);
-      }
-      if (form.dataset.endpoint.endsWith('/estimate')) {
-        data.partId = data.partId || null;
-        data.partQuantity = data.partId ? Number(data.partQuantity) : 0;
-      }
-      if (data.revision) data.revision = Number(data.revision);
-      await api(form.dataset.endpoint, { method: form.dataset.method, body: JSON.stringify(data) });
+      await api(form.dataset.endpoint, { method: form.dataset.method, body: JSON.stringify(operationPayload(form)) });
       dialog.close();
       toast('Saved. A little more clarity for the workbench.');
       if (state.portalToken) await loadPortal();

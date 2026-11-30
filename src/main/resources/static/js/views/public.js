@@ -2,8 +2,7 @@
 import { state } from '../state.js';
 import { esc, money, due } from '../format.js';
 import { icon } from '../components/icon.js';
-import { brand, badge, pill } from '../components/primitives.js';
-import { moneyLines } from '../components/primitives.js';
+import { brand, badge, pill, moneyLines } from '../components/primitives.js';
 
 const ILLUSTRATION =
   '<svg viewBox="0 0 440 240" fill="none" aria-hidden="true"><ellipse cx="213" cy="220" rx="180" ry="12" fill="#d9dfc8"/><rect x="66" y="37" width="257" height="155" rx="12" fill="#f7f8ef" stroke="#b9c5a3" stroke-width="2"/><rect x="81" y="52" width="227" height="121" rx="4" fill="#dbe3ca"/><path d="M42 192h305l-15 15H55l-13-15Z" fill="#c0cda9"/><rect x="104" y="75" width="56" height="69" rx="6" fill="#eff3e3"/><rect x="172" y="75" width="108" height="12" rx="4" fill="#becaa7"/><rect x="172" y="98" width="82" height="7" rx="3" fill="#c7d2b3"/><rect x="172" y="115" width="98" height="7" rx="3" fill="#c7d2b3"/><path d="m119 110 9 9 18-21" stroke="#9baa82" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><rect x="298" y="97" width="72" height="113" rx="11" fill="#879a70"/><rect x="306" y="106" width="56" height="89" rx="5" fill="#e2e9d2"/><circle cx="334" cy="202" r="3" fill="#d7e1c4"/><path d="m28 154 16 16 8-8-16-16-8 8Z M44 170l-22 22 8 8 22-22" fill="#a3b18d"/><circle cx="389" cy="63" r="24" fill="#d2ddbd"/><path d="M377 63h24 M389 51v24" stroke="#a2b18a" stroke-width="3"/></svg>';
@@ -44,9 +43,9 @@ function estimateCard(p) {
   return `<section class="portal-card">${pill(`Estimate · revision ${p.quoteRevision}`)}<h2 class="space-top">A clear plan for your repair.</h2><p class="description">${esc(p.quoteSummary)}</p>${moneyLines(p)}${decision}</section>`;
 }
 
-const invoiceCard = (p) =>
-  p.invoice
-    ? `<section class="portal-card"><h2>Your repair invoice</h2><div class="info-row"><span>Total</span><span>${money(p.invoice.totalCents)}</span></div><div class="info-row"><span>Payments recorded</span><span>${money(p.invoice.paidCents)}</span></div><div class="info-row"><span>Balance at pickup</span><span>${money(p.invoice.totalCents - p.invoice.paidCents)}</span></div><p class="description">The workshop records payment when it receives your funds. No online card payment is taken through this link.</p></section>`
+const invoiceCard = ({ invoice }) =>
+  invoice
+    ? `<section class="portal-card"><h2>Your repair invoice</h2>${moneyLines(invoice, 'Invoice total')}<div class="info-row"><span>Payments recorded</span><span>${money(invoice.paidCents)}</span></div><div class="info-row"><span>Balance at pickup</span><span>${money(invoice.totalCents - invoice.paidCents)}</span></div><p class="description">The workshop records payment when it receives your funds. No online card payment is taken through this link.</p></section>`
     : '';
 
 export function portalScreen(p) {

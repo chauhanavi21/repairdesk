@@ -1,7 +1,6 @@
 package com.repairdesk;
 
 import static com.repairdesk.Models.*;
-import java.util.Objects;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -11,8 +10,9 @@ class BillingService {
     BillingService(Store store) { this.store=store; }
     Invoice issue(Job job) {
         return store.invoiceForJob(job.id()).orElseGet(()->{
-            long id=store.insert("insert into invoices(job_id,customer_name,customer_email,device_model,labor_cents,part_name,part_quantity,part_unit_cents,tax_cents,total_cents) values(?,?,?,?,?,?,?,?,?,?)",
-                job.id(),job.customerName(),job.customerEmail(),job.deviceModel(),job.laborCents(),job.partName(),job.partQuantity(),job.partUnitCents(),job.taxCents(),job.totalCents());
+            long id=store.insert("insert into invoices(job_id,customer_name,customer_email,device_model,labor_cents,tax_cents,total_cents) values(?,?,?,?,?,?,?)",
+                job.id(),job.customerName(),job.customerEmail(),job.deviceModel(),job.laborCents(),job.taxCents(),job.totalCents());
+            store.copyInvoiceParts(id,job.id());
             return store.invoice(id);
         });
     }
