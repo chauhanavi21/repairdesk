@@ -78,17 +78,18 @@ The staff response includes a `portalToken`. Share the link `http://localhost:80
 
 ```json
 {
-  "summary": "Replace charging connector and verify power delivery.",
+  "summary": "Replace the charging connector and fit new adhesive.",
   "laborCents": 5000,
-  "partId": 1,
-  "partQuantity": 1,
+  "parts": [{ "partId": 1, "quantity": 1 }, { "partId": 2, "quantity": 2 }],
   "taxBasisPoints": 825
 }
 ```
 
-To quote labor only, use `partId: null` and `partQuantity: 0`. A non-null part requires a positive quantity ≤10,000. Summary is required (≤1500). Labor is 0–10,000,000 cents, tax is 0–2500 basis points, and pre-tax subtotal cannot exceed 100,000,000 cents. Stock is checked on approval, not on estimate creation.
+Use `parts: []` for labor only. An estimate accepts up to 100 distinct part IDs with quantities from 1 to 10,000. Earlier clients can still send the singular `partId` and `partQuantity` instead of `parts`. Summary is required (≤1500). Labor is 0–10,000,000 cents, tax is 0–2500 basis points, and the pre-tax subtotal can be up to 100,000,000 cents. Availability is checked when the customer approves.
 
-The server snapshots the part's price/name, calculates tax/total, increments `quoteRevision`, and sets `AWAITING_APPROVAL`. Only intake, diagnosis, and pending approval jobs can receive estimates.
+The server saves each part's name and unit price, calculates tax and total, increments `quoteRevision`, and sets `AWAITING_APPROVAL`. Only intake, diagnosis, and pending approval jobs can receive estimates.
+
+Estimate and invoice responses list saved lines in `parts`, in the order entered. Lines include `name`, `quantity`, and `unitCents`. Staff estimate lines also include `partId`. The legacy singular response fields represent one-part estimates and invoices and are empty or zero with zero or multiple parts.
 
 ## Customer decision
 
@@ -96,7 +97,7 @@ The server snapshots the part's price/name, calculates tax/total, increments `qu
 { "revision": 1, "decision": "APPROVED" }
 ```
 
-Decisions are `APPROVED` or `DECLINED`. A stale revision returns 409. Approval reserves parts; decline returns to diagnosis. Identical repeated decisions are idempotent. `/portal/{token}` returns a dedicated public DTO and never internal staff data.
+Decisions are `APPROVED` or `DECLINED`. A stale revision returns 409. Approval reserves all parts together. A shortage returns 409 with the unavailable part's name and rolls back the decision and reservations. Decline returns to diagnosis. Identical repeated decisions are idempotent. `/portal/{token}` returns the customer's estimate, progress, and itemized invoice with balance when issued.
 
 ## Progress a repair
 

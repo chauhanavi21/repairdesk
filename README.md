@@ -50,8 +50,8 @@ PowerShell supports `scripts/start.ps1 -SkipBuild` and `-Port 8091`. The default
 | Work orders | Intake device/customer/serial/issue/due date, assign technician, search, filter, inspect details, internal notes, CSV export |
 | Repair board | Received/diagnosis, estimates/approval, on the bench, ready for pickup |
 | Customers | Register contact details and browse each customer's work order history |
-| Estimates | Labor, optional replacement part, price snapshot, basis-point tax, exact-cent calculation, versioned revisions |
-| Customer portal | Private per-repair tracking link, progress, current estimate, explicit approve/decline, invoice balance; no staff login required |
+| Estimates | Labor, multiple replacement parts, saved unit prices, basis-point tax, exact-cent calculation, versioned revisions |
+| Customer portal | Private per-repair tracking link, progress, itemized estimate and invoice, explicit approve/decline, invoice balance |
 | Parts | SKU catalog, available/reserved/on-hand counts, receipt reasons, low-stock warnings, stock movement ledger |
 | Invoices | Issued automatically when ready; immutable amount snapshots, line items, recorded receipts, browser printing/PDF |
 | Payments | Partial/full external receipts, methods/references, duplicate-request handling, overpayment prevention |
@@ -62,14 +62,14 @@ PowerShell supports `scripts/start.ps1 -SkipBuild` and `-Port 8091`. The default
 
 1. Sign in as the owner; add a customer and a replacement part, or use the seeded records.
 2. Create a **New work order**. Record the device model, reported issue, serial, technician, and due date.
-3. Open it, start diagnosis, add a private note, and prepare an estimate.
+3. Open it, start diagnosis, add a private note, and prepare an estimate. Use **Add part** for each replacement part and its quantity.
 4. Open its **customer tracking link** in a private/incognito browser. Review and approve the estimate.
-5. Approval reserves the required part. Back in the workshop, **Start repair** consumes that reservation from stock.
+5. Approval reserves every required part together. Back in the workshop, **Start repair** consumes those reservations from stock.
 6. Mark the repair **Ready for pickup**. RepairDesk issues an invoice snapshot.
 7. Open the invoice, print it or save it as PDF, and record payment received at the shop.
 8. **Collect device** completes the job only after the invoice is settled. The customer link reflects the final status and balance.
 
-Declining an estimate returns the job to diagnosis; a revised estimate needs a new approval. Cancelling an approved repair before installation releases the part. Repairs already in progress must complete through the current workflow.
+Declining an estimate returns the job to diagnosis. A revised estimate needs a new approval. If a part is short, the portal identifies it and approval rolls back. Cancelling before installation releases every reservation. Repairs already in progress must complete through the current workflow.
 
 ## Stack and structure
 
@@ -118,7 +118,7 @@ This starts its own Java server, database, free ports, and hidden headless brows
 
 See [verification results](docs/VERIFICATION.md) for checks actually performed.
 
-**Verified locally:** 28 Java integration tests and 36 real-browser checks passed, including stock/payment concurrency, public approval, invoice printing, and role restrictions.
+**35 Java tests and 38 browser checks** passed locally, including the database migration, competing stock approvals, itemized invoice printing, and role restrictions.
 
 ## Deployment files
 
@@ -136,4 +136,4 @@ Read the [architecture](docs/ARCHITECTURE.md), [API reference](docs/API.md), and
 
 ## Practical boundaries
 
-This is a functional end-to-end workshop/portfolio application. Payment forms record receipts for funds received elsewhere; they never charge cards. Tracking links are bearer access to one job, so share them privately; expiry/revocation is not implemented. One estimate supports one part type plus labor, and invoices are issued at the ready stage. Returns/refunds, post-installation cancellation, account recovery/deactivation, attachments, automated messages, multi-shop tenancy, shared sessions, pagination, and country-specific tax/accounting rules are extension points. Operational deployment still needs appropriate identity, backup, security/dependency review, and local accounting validation.
+This is a functional end-to-end workshop/portfolio application. Payment forms record receipts for funds received elsewhere; they never charge cards. Tracking links are bearer access to one job, so share them privately; expiry/revocation is not implemented. Invoices are issued at the ready stage. Returns/refunds, post-installation cancellation, account recovery/deactivation, attachments, automated messages, multi-shop tenancy, shared sessions, pagination, and country-specific tax/accounting rules are extension points. Operational deployment still needs appropriate identity, backup, security/dependency review, and local accounting validation.
