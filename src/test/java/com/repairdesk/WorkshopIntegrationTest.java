@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.*;
+import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -139,12 +140,30 @@ class WorkshopIntegrationTest {
     }
 
     private boolean approveAtBarrier(CyclicBarrier start,Job j) throws Exception {start.await(10,TimeUnit.SECONDS);try{workshop.decision(j.portalToken(),new DecisionInput(1,"APPROVED"));return true;}catch(ResponseStatusException e){if(e.getStatusCode().value()!=409)throw e;return false;}}
-    @Test void concurrentPaymentsCannotExceedBalance() throws Exception {
+    @RepeatedTest(6) void concurrentPaymentsCannotExceedBalance() throws Exception {
         var invoice=store.invoiceForJob(ready().id()).orElseThrow();var barrier=new CyclicBarrier(2);
         try(var executor=Executors.newFixedThreadPool(2)) {
             Callable<Boolean> pay=()->{barrier.await(10,TimeUnit.SECONDS);try{billing.payment(invoice.id(),new PaymentInput(6000,"CASH","Parallel",UUID.randomUUID().toString()),"test");return true;}catch(ResponseStatusException e){if(e.getStatusCode().value()!=409)throw e;return false;}};
             var a=executor.submit(pay);var b=executor.submit(pay);assertThat((a.get(20,TimeUnit.SECONDS)?1:0)+(b.get(20,TimeUnit.SECONDS)?1:0)).isEqualTo(1);
         }
         assertThat(store.invoice(invoice.id()).paidCents()).isEqualTo(6000);
+        assertThat(store.payments()).filteredOn(payment->payment.invoiceId()==invoice.id()).hasSize(1);
+    }
+
+    @Test void concurrentRetriesRecordAnInvoicePaymentOnce() throws Exception {
+        var invoice=store.invoiceForJob(ready().id()).orElseThrow();
+        var input=new PaymentInput(6000,"CASH","Parallel retry",UUID.randomUUID().toString());
+        var barrier=new CyclicBarrier(2);
+        Callable<Payment> pay=()->{
+            barrier.await(10,TimeUnit.SECONDS);
+            return billing.payment(invoice.id(),input,"test");
+        };
+        try(var executor=Executors.newFixedThreadPool(2)) {
+            var first=executor.submit(pay);
+            var second=executor.submit(pay);
+            assertThat(first.get(20,TimeUnit.SECONDS)).isEqualTo(second.get(20,TimeUnit.SECONDS));
+        }
+        assertThat(store.invoice(invoice.id()).paidCents()).isEqualTo(6000);
+        assertThat(store.payments()).filteredOn(payment->payment.invoiceId()==invoice.id()).hasSize(1);
     }
 }
