@@ -47,7 +47,10 @@ class ApiController {
     @PostMapping("/portal/{token}/decision") Portal decision(@PathVariable String token,@Valid @RequestBody DecisionInput input) { return workshop.decision(token,input); }
     @GetMapping(value="/reports/jobs.csv",produces="text/csv") ResponseEntity<String> export() {
         var csv=new StringBuilder("\uFEFFWork order,Customer,Device,Status,Due date,Estimate cents\r\n");
-        for(Job j:store.jobs())csv.append(j.id()).append(',').append(cell(j.customerName())).append(',').append(cell(j.deviceModel())).append(',').append(j.status()).append(',').append(j.dueDate()).append(',').append(j.totalCents()).append("\r\n");
+        for(var job:store.jobsForExport()) {
+            csv.append(job.id()).append(',').append(cell(job.customerName())).append(',').append(cell(job.deviceModel()))
+                .append(',').append(job.status()).append(',').append(job.dueDate()).append(',').append(job.totalCents()).append("\r\n");
+        }
         return ResponseEntity.ok().header(HttpHeaders.CONTENT_DISPOSITION,"attachment; filename=repairdesk-jobs.csv").contentType(new MediaType("text","csv",java.nio.charset.StandardCharsets.UTF_8)).body(csv.toString());
     }
     private static String cell(String value) { String safe=!value.isEmpty() && "=+-@\t\r\n".indexOf(value.charAt(0))>=0?"'"+value:value;return "\""+safe.replace("\"","\"\"")+"\""; }

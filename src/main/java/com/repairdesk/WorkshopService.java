@@ -128,9 +128,10 @@ class WorkshopService {
         store.log(actor,"JOB_"+next.name(),"WO-"+id+" · "+j.deviceModel()+" marked "+next.name().toLowerCase(Locale.ROOT).replace('_',' '));return store.job(id);
     }
     Note note(long id,NoteInput input,String actor) {
-        store.lockJob(id);long noteId=store.insert("insert into job_notes(job_id,author,body) values(?,?,?)",id,actor,input.body().strip());
+        store.lockJobRow(id);
+        long noteId=store.insert("insert into job_notes(job_id,author,body) values(?,?,?)",id,actor,input.body().strip());
         store.log(actor,"NOTE_ADDED","Added an internal workshop note to WO-"+id);
-        return store.notes().stream().filter(n->n.id()==noteId).findFirst().orElseThrow();
+        return store.note(noteId);
     }
     private static List<PartLine> partsInLockOrder(Job job) {
         return job.parts().stream().sorted(Comparator.comparingLong(PartLine::partId)).toList();

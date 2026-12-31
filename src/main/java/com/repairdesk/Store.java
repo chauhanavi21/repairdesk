@@ -3,6 +3,7 @@ package com.repairdesk;
 import static com.repairdesk.Models.*;
 import java.sql.*;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.*;
@@ -11,6 +12,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Repository
 class Store {
+    record JobExport(long id,String customerName,String deviceModel,Status status,LocalDate dueDate,long totalCents) {}
+
     final JdbcTemplate db;
     Store(JdbcTemplate db) { this.db=db; }
     JdbcTemplate db() { return db; }
@@ -42,6 +45,7 @@ class Store {
         r.getString("device_model"),r.getLong("labor_cents"),lines,r.getLong("tax_cents"),r.getLong("total_cents"),
         r.getLong("paid_cents"),time(r));
     static final RowMapper<Payment> PAYMENT=(r,n)->new Payment(r.getLong("id"),r.getLong("invoice_id"),r.getLong("amount_cents"),r.getString("method"),r.getString("reference"),time(r));
+    private static final RowMapper<Note> NOTE=(r,n)->new Note(r.getLong("id"),r.getLong("job_id"),r.getString("author"),r.getString("body"),time(r));
     <T> T one(String sql,RowMapper<T> mapper,Object... args) {
         return required(db.query(sql,mapper,args));
     }
@@ -85,9 +89,18 @@ class Store {
         return parts;
     }
     List<Job> jobs() { return itemized(JOB_SQL+" order by j.id desc,l.line_number",JOB); }
+    List<JobExport> jobsForExport() {
+        return db.query("""
+            select j.id,c.name customer_name,j.device_model,j.status,j.due_date,j.total_cents
+              from work_orders j join customers c on c.id=j.customer_id
+             order by j.id desc
+            """,(r,n)->new JobExport(r.getLong("id"),r.getString("customer_name"),r.getString("device_model"),
+                Status.valueOf(r.getString("status")),r.getDate("due_date").toLocalDate(),r.getLong("total_cents")));
+    }
     Job job(long id) { return required(itemized(JOB_SQL+" where j.id=? order by l.line_number",JOB,id)); }
     Job token(String token) { return required(itemized(JOB_SQL+" where j.portal_token=? order by l.line_number",JOB,token)); }
-    Job lockJob(long id) { one("select id from work_orders where id=? for update",(r,n)->r.getLong(1),id);return job(id); }
+    void lockJobRow(long id) { one("select id from work_orders where id=? for update",(r,n)->r.getLong(1),id); }
+    Job lockJob(long id) { lockJobRow(id);return job(id); }
     Part lockPart(long id) { return one("select * from parts where id=? for update",PART,id); }
     Invoice invoice(long id) { return required(itemized(INVOICE_SQL+" where i.id=? order by l.line_number",INVOICE,id)); }
     Invoice lockInvoice(long id) { one("select id from invoices where id=? for update",(r,n)->r.getLong(1),id);return invoice(id); }
@@ -107,7 +120,8 @@ class Store {
             """,invoiceId,jobId);
     }
     List<Payment> payments() { return db.query("select * from payments order by id desc",PAYMENT); }
-    List<Note> notes() { return db.query("select * from job_notes order by id desc",(r,n)->new Note(r.getLong("id"),r.getLong("job_id"),r.getString("author"),r.getString("body"),time(r))); }
+    List<Note> notes() { return db.query("select * from job_notes order by id desc",NOTE); }
+    Note note(long id) { return one("select * from job_notes where id=?",NOTE,id); }
     List<Movement> movements() { return db.query("select * from stock_movements order by id desc limit 100",(r,n)->new Movement(r.getLong("id"),r.getLong("part_id"),nullableId(r,"job_id"),r.getInt("quantity_delta"),r.getInt("reserved_delta"),r.getString("actor"),r.getString("reason"),time(r))); }
     List<Audit> activity() { return db.query("select * from audit_events order by id desc limit 50",(r,n)->new Audit(r.getLong("id"),r.getString("actor"),r.getString("action"),r.getString("detail"),time(r))); }
     long insert(String sql,Object... args) {

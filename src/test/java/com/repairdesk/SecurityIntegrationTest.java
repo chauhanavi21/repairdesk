@@ -1,15 +1,19 @@
 package com.repairdesk;
 
 import static com.repairdesk.Models.*;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.ActiveProfiles;
@@ -83,5 +87,35 @@ class SecurityIntegrationTest {
     @Test void csvNeutralizesFormulaCells() throws Exception {
         var c=catalog.customer(new CustomerInput("=SUM(1,2)","export@example.test","123"),"test");workshop.intake(new JobInput(c.id(),store.accounts().getFirst().id(),"LAPTOP","Quoted \"device\"","S","Test","STANDARD",LocalDate.now()),"test");
         mvc.perform(get("/api/reports/jobs.csv").with(user("tech").roles("TECHNICIAN"))).andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("\"'=SUM(1,2)\""))).andExpect(content().string(org.hamcrest.Matchers.containsString("\"Quoted \"\"device\"\"\"")));
+    }
+
+    @Test void privateNoteCreationReturnsTheNewNoteAndRejectsMissingJobs() throws Exception {
+        Job original = job();
+        workshop.note(original.id(),new NoteInput("Prior note"),"test");
+        mvc.perform(post("/api/jobs/{id}/notes",original.id()).with(user("tech").roles("TECHNICIAN")).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"body\":\" New diagnostic note \"}"))
+            .andExpect(status().isCreated()).andExpect(jsonPath("$.id").isNumber())
+            .andExpect(jsonPath("$.jobId").value(original.id())).andExpect(jsonPath("$.author").value("tech"))
+            .andExpect(jsonPath("$.body").value("New diagnostic note")).andExpect(jsonPath("$.createdAt").isNotEmpty());
+        mvc.perform(post("/api/jobs/{id}/notes",Long.MAX_VALUE).with(user("tech").roles("TECHNICIAN")).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"body\":\"Unknown work order\"}"))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test void csvExportsOneRowPerJobInDescendingOrderWithSavedEstimateTotals() throws Exception {
+        Job older = job(), newer = job();
+        var screen = catalog.part(new PartInput("S-"+UUID.randomUUID(),"Screen",2,7500,1),"test");
+        var cable = catalog.part(new PartInput("C-"+UUID.randomUUID(),"Cable",2,2000,1),"test");
+        workshop.quote(newer.id(),new QuoteInput("Repair",1000,null,0,0,List.of(
+            new QuotePartInput(screen.id(),1),new QuotePartInput(cable.id(),1))),"test");
+
+        var result = mvc.perform(get("/api/reports/jobs.csv").with(user("tech").roles("TECHNICIAN")))
+            .andExpect(status().isOk()).andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION,"attachment; filename=repairdesk-jobs.csv"))
+            .andReturn();
+        var rows = result.getResponse().getContentAsString(StandardCharsets.UTF_8).lines().filter(line ->
+            line.startsWith(newer.id()+",") || line.startsWith(older.id()+",")).toList();
+        assertThat(rows).containsExactly(
+            newer.id()+",\"Private Customer\",\"Private phone\",AWAITING_APPROVAL,"+newer.dueDate()+",10500",
+            older.id()+",\"Private Customer\",\"Private phone\",INTAKE,"+older.dueDate()+",0");
     }
 }
