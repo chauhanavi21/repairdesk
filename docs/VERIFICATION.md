@@ -23,3 +23,7 @@ The browser suite uses the app, database, HTTP API, and Chrome DOM. It builds a 
 The generated PDF was checked for a PDF signature and nontrivial content size. PDF text extraction was not performed because no extraction library was installed. Browser checks do not constitute a load benchmark, accessibility certification, or jurisdiction-specific accounting validation.
 
 Run `mvnw verify` and `node scripts/browser-test.mjs` to reproduce. The October 31 baseline includes [36 recorded browser checks](browser-results.json), the [workshop overview](screenshots/overview.png), [customer portal](screenshots/customer-portal.png), [repair board](screenshots/repair-board.png), [invoice](screenshots/invoice.png), [sign-in screen](screenshots/login.png), and [phone layout](screenshots/mobile.png). Generated browser profiles and databases are ignored by Git.
+
+## Workshop read benchmark
+
+Run `./mvnw -B -ntp -Dtest=WorkshopReadBenchmark test` (use `mvnw.cmd` on Windows). The benchmark uses disposable in-memory H2 data with 4,000 work orders, two estimate lines per order, and 40,000 private notes. It measures each workload with four concurrent clients through Spring MockMvc, checks generated notes and CSV content, and prints latency and throughput. MockMvc exercises the application and database in-process.
