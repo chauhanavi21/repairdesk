@@ -103,7 +103,8 @@ class Store {
     Job lockJob(long id) { lockJobRow(id);return job(id); }
     Part lockPart(long id) { return one("select * from parts where id=? for update",PART,id); }
     Invoice invoice(long id) { return required(itemized(INVOICE_SQL+" where i.id=? order by l.line_number",INVOICE,id)); }
-    Invoice lockInvoice(long id) { one("select id from invoices where id=? for update",(r,n)->r.getLong(1),id);return invoice(id); }
+    void lockInvoiceRow(long id) { one("select id from invoices where id=? for update",(r,n)->r.getLong(1),id); }
+    Invoice lockInvoice(long id) { lockInvoiceRow(id);return invoice(id); }
     Optional<Invoice> invoiceForJob(long id) { return itemized(INVOICE_SQL+" where i.job_id=? order by l.line_number",INVOICE,id).stream().findFirst(); }
     List<Invoice> invoices() { return itemized(INVOICE_SQL+" order by i.id desc,l.line_number",INVOICE); }
     void replaceEstimateParts(long jobId,List<PartLine> lines) {

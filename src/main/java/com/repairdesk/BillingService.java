@@ -19,7 +19,8 @@ class BillingService {
     Payment payment(long invoiceId,PaymentInput input,String actor) {
         Invoice original=store.invoice(invoiceId);
         // Collection and payments use the same lock order: job -> invoice.
-        store.lockJob(original.jobId());Invoice invoice=store.lockInvoice(invoiceId);
+        store.lockJobRow(original.jobId());
+        store.lockInvoiceRow(invoiceId);
         var existing=store.db().query("select * from payments where request_key=?",Store.PAYMENT,input.requestKey());
         if(!existing.isEmpty()) {
             Payment p=existing.getFirst();
@@ -27,9 +28,12 @@ class BillingService {
                 && p.method().equals(input.method()) && p.reference().equals(input.reference().strip()),"This payment key was used with different details.");
             return p;
         }
-        WorkshopService.require(input.amountCents()<=invoice.totalCents()-invoice.paidCents(),"Payment exceeds the outstanding invoice balance.");
+        int updated=store.db().update("""
+            update invoices set paid_cents=paid_cents+?
+             where id=? and paid_cents<=total_cents-?
+            """,input.amountCents(),invoiceId,input.amountCents());
+        WorkshopService.require(updated==1,"Payment exceeds the outstanding invoice balance.");
         long id=store.insert("insert into payments(invoice_id,amount_cents,method,reference,request_key) values(?,?,?,?,?)",invoiceId,input.amountCents(),input.method(),input.reference().strip(),input.requestKey());
-        store.db().update("update invoices set paid_cents=paid_cents+? where id=?",input.amountCents(),invoiceId);
         store.log(actor,"PAYMENT_RECORDED","Recorded payment of "+input.amountCents()+" cents for invoice INV-"+invoiceId);
         return store.one("select * from payments where id=?",Store.PAYMENT,id);
     }
